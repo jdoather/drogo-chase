@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Doggo Chase">
+<meta name="theme-color" content="#000000">
+<title>Doggo Chase</title>
+<link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #hud{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;font-weight:700;letter-spacing:.06em;flex:0 0 auto}
+  #hud .lbl{color:#ffd400;font-size:12px;display:block}
+  #hud .val{font-size:22px;font-variant-numeric:tabular-nums}
+  #mid{display:flex;align-items:center;gap:10px}
+  #lives{display:flex;gap:4px;min-height:28px;align-items:center}
+  #lives img{width:28px;height:28px}
+  #lvl{font-size:14px;color:#9cf}
+  .hbtn{background:#222;color:#fff;border:2px solid #444;border-radius:10px;font-size:18px;font-weight:700;width:46px;height:42px;padding:0;cursor:pointer}
+  #main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  #stage{flex:1 1 auto;min-height:0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center}
+  canvas#game{display:block;background:#000}
+  #pad{flex:0 0 auto;height:210px;display:flex;align-items:center;justify-content:center}
+  .dpad{display:grid;grid-template-columns:70px 70px 70px;grid-template-rows:62px 62px 62px;gap:6px}
+  .dpad button{background:#1a1a3a;border:3px solid #3b5bff;border-radius:16px;color:#ffd400;font-size:30px;padding:0;touch-action:none}
+  .dpad button:active,.dpad button.on{background:#3b5bff;color:#fff}
+  #bU{grid-column:2;grid-row:1}#bL{grid-column:1;grid-row:2}#bR{grid-column:3;grid-row:2}#bD{grid-column:2;grid-row:3}
+  @media (orientation:landscape){#main{flex-direction:row}#pad{height:auto;width:250px}}
+  .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.82);text-align:center;padding:20px;z-index:5}
+  .overlay.show{display:flex}
+  .overlay h1{margin:0;font-size:46px;color:#ffd400;letter-spacing:.08em;text-shadow:0 0 12px #ff8a00}
+  .overlay h2{margin:0;font-size:32px;color:#ffd400}
+  .overlay p{margin:0;color:#ccc;font-size:16px;max-width:420px;line-height:1.4}
+  .big{background:#ffd400;color:#000;border:none;border-radius:14px;font-size:22px;font-weight:800;padding:14px 34px;cursor:pointer;min-width:240px}
+  .sec{background:#222;color:#fff;border:2px solid #555;border-radius:14px;font-size:17px;font-weight:700;padding:11px 22px;cursor:pointer;min-width:240px}
+  #cropScreen{background:#000}
+  #heroDog{width:150px;height:150px}
+  #cropBox{position:relative;width:280px;height:280px;touch-action:none;cursor:grab}
+  #cropCanvas{width:280px;height:280px;border-radius:12px;background:#111}
+  #zoom{width:260px}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div><span class="lbl">SCORE</span><span class="val" id="score">0</span></div>
+    <div id="mid"><div id="lives"></div><div id="lvl">LV 1</div></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="text-align:right"><span class="lbl">HIGH</span><span class="val" id="high">0</span></div>
+      <button class="hbtn" id="muteBtn" aria-label="Sound">&#9834;</button>
+      <button class="hbtn" id="pauseBtn" aria-label="Pause">II</button>
+    </div>
+  </div>
+  <div id="main">
+    <div id="stage">
+      <canvas id="game"></canvas>
+
+      <div class="overlay show" id="startScreen">
+        <h1>DOGGO CHASE</h1>
+        <canvas id="heroDog" width="300" height="300"></canvas>
+        <p>Eat every treat and dodge the ghosts. Grab a tennis ball to turn the tables!<br>Swipe on the maze or use the arrow pad.</p>
+        <button class="big" id="playBtn">PLAY</button>
+        <button class="sec" id="photoBtn">Use my dog's photo</button>
+        <button class="sec" id="resetPhotoBtn" style="display:none">Use cartoon dog</button>
+      </div>
+
+      <div class="overlay" id="pauseScreen">
+        <h2>PAUSED</h2>
+        <button class="big" id="resumeBtn">RESUME</button>
+        <button class="sec" id="quitBtn">Quit to menu</button>
+      </div>
+
+      <div class="overlay" id="overScreen">
+        <h2 id="overTitle">GAME OVER</h2>
+        <p id="overText"></p>
+        <button class="big" id="againBtn">PLAY AGAIN</button>
+        <button class="sec" id="menuBtn">Menu</button>
+      </div>
+
+      <div class="overlay" id="cropScreen">
+        <h2>Position your dog</h2>
+        <p>Drag to move. Use the slider to zoom.</p>
+        <div id="cropBox"><canvas id="cropCanvas" width="560" height="560"></canvas></div>
+        <input type="range" id="zoom" min="1" max="4" step="0.01" value="1">
+        <button class="big" id="cropSave">SAVE</button>
+        <button class="sec" id="cropCancel">Cancel</button>
+      </div>
+    </div>
+    <div id="pad">
+      <div class="dpad">
+        <button id="bU" data-d="up" aria-label="Up">&#9650;</button>
+        <button id="bL" data-d="left" aria-label="Left">&#9664;</button>
+        <button id="bR" data-d="right" aria-label="Right">&#9654;</button>
+        <button id="bD" data-d="down" aria-label="Down">&#9660;</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept="image/*">
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- Maze (left half, mirrored) ----------
+// # wall, . treat, o tennis ball, - ghost door, _ empty path
+const LEFT = [
+  "###########",
+  "#.........#",
+  "#o###.###.#",
+  "#..........",
+  "#.###.#.###",
+  "#.....#....",
+  "#####.###.#",
+  "#####.#....",
+  "#####.#.##-",
+  "#####.#.#__",
+  "_____...#__",
+  "#####.#.###",
+  "#####.#....",
+  "#####.#.###",
+  "#.........#",
+  "#.###.###.#",
+  "#o..#......",
+  "###.#.#.###",
+  "#.....#...#",
+  "#.#######.#",
+  "#..........",
+  "###########",
+];
+const MAP = LEFT.map(r => r + r.slice(0, 10).split('').reverse().join(''));
+const ROWS = MAP.length, COLS = MAP[0].length;
+const START = { x: 10, y: 16 };
+const EXIT = { x: 10, y: 7 };
+const HOUSE_Y = 9.5;
+const BONE_POS = { x: 10, y: 12 };
+
+const DIRS = { up: { x: 0, y: -1 }, left: { x: -1, y: 0 }, down: { x: 0, y: 1 }, right: { x: 1, y: 0 } };
+const DIR_ORDER = [DIRS.up, DIRS.left, DIRS.down, DIRS.right];
+const ZERO = { x: 0, y: 0 };
+
+const $ = id => document.getElementById(id);
+const canvas = $('game'), ctx = canvas.getContext('2d');
+let T = 20, dpr = 1, mazeImg = null, mazeFlashImg = null;
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+function cell(c, r) {
+  if (r < 0 || r >= ROWS) return '#';
+  c = ((c % COLS) + COLS) % COLS;
+  return MAP[r][c];
+}
+function blocked(c, r, canDoor) {
+  const ch = cell(c, r);
+  return ch === '#' || (ch === '-' && !canDoor);
+}
+function wrapX(e) {
+  if (e.x < 0) { e.x += COLS; e.tx += COLS; }
+  else if (e.x >= COLS) { e.x -= COLS; e.tx -= COLS; }
+}
+
+// ---------- Sprites ----------
+let dogSprite = null, dogIconURL = '';
+function ell(g, x, y, rx, ry, rot) { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fill(); }
+function drawCartoonDog(g, S) {
+  g.fillStyle = '#ffe9a8'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#6b3e1f';
+  ell(g, S * .2, S * .47, S * .12, S * .26, .35);
+  ell(g, S * .8, S * .47, S * .12, S * .26, -.35);
+  g.fillStyle = '#c98a4b'; ell(g, S * .5, S * .52, S * .29, S * .31);
+  g.fillStyle = '#6b3e1f'; ell(g, S * .62, S * .42, S * .09, S * .1);
+  g.fillStyle = '#f3d7b0'; ell(g, S * .5, S * .67, S * .17, S * .13);
+  g.fillStyle = '#fff'; ell(g, S * .39, S * .43, S * .055, S * .065); ell(g, S * .61, S * .43, S * .055, S * .065);
+  g.fillStyle = '#111'; ell(g, S * .4, S * .445, S * .032, S * .04); ell(g, S * .62, S * .445, S * .032, S * .04);
+  g.fillStyle = '#ff6f91'; ell(g, S * .5, S * .755, S * .045, S * .055);
+  g.fillStyle = '#111'; ell(g, S * .5, S * .6, S * .06, S * .042);
+  g.strokeStyle = '#111'; g.lineWidth = S * .016; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(S * .5, S * .63); g.lineTo(S * .5, S * .69);
+  g.moveTo(S * .42, S * .68); g.quadraticCurveTo(S * .46, S * .73, S * .5, S * .69);
+  g.quadraticCurveTo(S * .54, S * .73, S * .58, S * .68); g.stroke();
+}
+function buildSprite(src) {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.save(); g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 8, 0, Math.PI * 2); g.clip();
+  if (src) g.drawImage(src, 0, 0, S, S); else drawCartoonDog(g, S);
+  g.restore();
+  g.lineWidth = 12; g.strokeStyle = '#ffd400';
+  g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 8, 0, Math.PI * 2); g.stroke();
+  return c;
+}
+function setSprite(src) {
+  dogSprite = buildSprite(src);
+  dogIconURL = dogSprite.toDataURL('image/png');
+  const h = $('heroDog'), hg = h.getContext('2d');
+  hg.clearRect(0, 0, h.width, h.height); hg.drawImage(dogSprite, 0, 0, h.width, h.height);
+  $('resetPhotoBtn').style.display = store.get('dogPhoto', null) ? '' : 'none';
+  renderLives();
+}
+function loadSprite() {
+  const data = store.get('dogPhoto', null);
+  if (!data) { setSprite(null); return; }
+  const img = new Image();
+  img.onload = () => setSprite(img);
+  img.onerror = () => { store.del('dogPhoto'); setSprite(null); };
+  img.src = data;
+}
+
+// ---------- Audio ----------
+let actx = null, muted = store.get('muted', '0') === '1';
+function unlockAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (actx.state === 'suspended') actx.resume();
+}
+function tone(f, dur, type, vol, f2, delay) {
+  if (muted || !actx) return;
+  const t0 = actx.currentTime + (delay || 0);
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(vol || .05, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+let chompAlt = false;
+const sfx = {
+  chomp() { chompAlt = !chompAlt; tone(chompAlt ? 300 : 420, .06, 'triangle', .07); },
+  ball() { tone(200, .35, 'sawtooth', .05, 800); },
+  eatGhost() { tone(300, .3, 'square', .05, 1400); },
+  bone() { tone(660, .1, 'square', .05); tone(990, .15, 'square', .05, null, .1); },
+  die() { tone(700, 1.1, 'sawtooth', .06, 60); },
+  life() { [523, 659, 784, 1046].forEach((f, i) => tone(f, .12, 'square', .05, null, i * .1)); },
+  start() { [392, 523, 659, 523, 659, 784].forEach((f, i) => tone(f, .14, 'square', .045, null, i * .15)); },
+  bark() { tone(500, .08, 'sawtooth', .06, 250); tone(520, .1, 'sawtooth', .06, 240, .14); },
+};
+function updateMute() { $('muteBtn').style.opacity = muted ? .35 : 1; $('muteBtn').innerHTML = muted ? '&#215;' : '&#9834;'; }
+
+// ---------- Game state ----------
+const GHOST_DEFS = [
+  { color: '#b06cff', home: { x: 10, y: EXIT.y }, corner: { x: COLS - 2, y: -3 }, kind: 'chaser' },
+  { color: '#7dff6a', home: { x: 10, y: HOUSE_Y }, corner: { x: 1, y: -3 }, kind: 'ambusher' },
+  { color: '#4fd6c8', home: { x: 9, y: HOUSE_Y }, corner: { x: COLS - 1, y: ROWS + 1 }, kind: 'flanker' },
+  { color: '#ff7a59', home: { x: 11, y: HOUSE_Y }, corner: { x: 0, y: ROWS + 1 }, kind: 'shy' },
+];
+const MODES = [7, 20, 7, 20, 5, 20, 5, Infinity]; // scatter, chase, ...
+const BONE_VALUES = [100, 300, 500, 700, 1000, 2000, 3000, 5000];
+
+let state = 'menu'; // menu, ready, play, dying, clear, over
+let paused = false;
+let score = 0, high = +store.get('highScore', '0') || 0, lives = 3, level = 1, extraGiven = false;
+let dots = [], dotsLeft = 0, dotsEaten = 0;
+let player, ghosts = [];
+let stateTimer = 0, levelTime = 0, modeIdx = 0, modeTime = 0, frightTime = 0, frightDur = 0, combo = 0, freeze = 0;
+let bone = null, popups = [], clock = 0;
+
+function resetDots() {
+  dots = MAP.map(row => row.split('').map(ch => ch === '.' ? 1 : ch === 'o' ? 2 : 0));
+  dots[START.y][START.x] = 0;
+  dotsLeft = dots.flat().filter(Boolean).length; dotsEaten = 0;
+}
+function resetActors() {
+  player = { x: START.x, y: START.y, tx: START.x, ty: START.y, dir: { ...ZERO }, next: { ...DIRS.left }, face: -1, moving: false };
+  const rel = Math.max(0, 1 - (level - 1) * .25);
+  const releases = [0, 1 * rel + .5, 5 * rel + 1, 10 * rel + 1.5];
+  ghosts = GHOST_DEFS.map((d, i) => {
+    const g = { ...d, i, x: d.home.x, y: d.home.y, tx: d.home.x, ty: d.home.y, dir: { ...DIRS.left }, fright: false, bob: i, releaseAt: releases[i] };
+    if (i === 0) { g.state = 'active'; g.tx = g.x - 1; } else g.state = 'house';
+    return g;
+  });
+  levelTime = 0; modeIdx = 0; modeTime = 0; frightTime = 0; freeze = 0; bone = null; popups = [];
+}
+function newGame() {
+  score = 0; lives = 3; level = 1; extraGiven = false;
+  resetDots(); resetActors(); renderHUD();
+  setState('ready'); sfx.start();
+}
+function setState(s) { state = s; stateTimer = 0; }
+
+function speedMul() { return Math.min(1 + (level - 1) * .06, 1.3); }
+function playerSpeed() { return 7.6 * speedMul() * (frightTime > 0 ? 1.08 : 1); }
+function ghostSpeed(g) {
+  if (g.state === 'eaten') return 15;
+  if (Math.round(g.y) === 10 && (g.x < 5 || g.x > COLS - 6)) return 3.6;
+  if (g.fright) return 4.2;
+  const elroy = g.i === 0 && dotsLeft < 25 ? 1.1 : 1;
+  return 7.0 * speedMul() * elroy;
+}
+
+function addScore(n) {
+  score += n;
+  if (!extraGiven && score >= 10000) { extraGiven = true; lives++; sfx.life(); }
+  if (score > high) { high = score; store.set('highScore', String(high)); }
+  renderHUD();
+}
+
+// ---------- Player ----------
+function canGo(x, y, d) { return (d.x || d.y) && !blocked(x + d.x, y + d.y, false); }
+function stepPlayer(dt) {
+  const p = player;
+  let dist = playerSpeed() * dt;
+  if ((p.dir.x || p.dir.y) && p.next.x === -p.dir.x && p.next.y === -p.dir.y) {
+    p.dir = { ...p.next }; p.tx += p.dir.x; p.ty += p.dir.y;
+  }
+  p.moving = false;
+  let guard = 0;
+  while (dist > 1e-9 && guard++ < 8) {
+    if (!p.dir.x && !p.dir.y) {
+      if (canGo(p.x, p.y, p.next)) { p.dir = { ...p.next }; p.tx = p.x + p.dir.x; p.ty = p.y + p.dir.y; }
+      else break;
+    }
+    const rem = Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y);
+    p.moving = true;
+    if (dist < rem) { p.x += p.dir.x * dist; p.y += p.dir.y * dist; dist = 0; }
+    else {
+      p.x = p.tx; p.y = p.ty; dist -= rem; wrapX(p);
+      eatAt(p.x, p.y);
+      if (canGo(p.x, p.y, p.next)) p.dir = { ...p.next };
+      else if (!canGo(p.x, p.y, p.dir)) p.dir = { ...ZERO };
+      p.tx = p.x + p.dir.x; p.ty = p.y + p.dir.y;
+    }
+  }
+  if (p.dir.x) p.face = p.dir.x;
+}
+function eatAt(x, y) {
+  const d = dots[y] && dots[y][x];
+  if (d) {
+    dots[y][x] = 0; dotsLeft--; dotsEaten++;
+    if (d === 1) { addScore(10); sfx.chomp(); }
+    else { addScore(50); startFright(); }
+    if (dotsEaten === 70 || dotsEaten === 170) bone = { until: 9.5, value: BONE_VALUES[Math.min(level - 1, BONE_VALUES.length - 1)] };
+    if (dotsLeft === 0) { setState('clear'); }
+  }
+  if (bone && x === BONE_POS.x && y === BONE_POS.y) {
+    addScore(bone.value); popups.push({ x, y, text: String(bone.value), t: 1.5, color: '#ffd400' });
+    bone = null; sfx.bone();
+  }
+}
+function startFright() {
+  frightDur = Math.max(1.5, 7 - level * .7);
+  frightTime = frightDur; combo = 0; sfx.ball();
+  ghosts.forEach(g => {
+    if (g.state === 'eaten') return;
+    g.fright = true;
+    if (g.state === 'active') reverse(g);
+  });
+}
+
+// ---------- Ghosts ----------
+function reverse(g) { g.dir = { x: -g.dir.x, y: -g.dir.y }; g.tx += g.dir.x; g.ty += g.dir.y; }
+function chaseTarget(g) {
+  const p = player, px = Math.round(p.x), py = Math.round(p.y);
+  const pd = (p.dir.x || p.dir.y) ? p.dir : (p.face < 0 ? DIRS.left : DIRS.right);
+  switch (g.kind) {
+    case 'chaser': return { x: px, y: py };
+    case 'ambusher': return { x: px + pd.x * 4, y: py + pd.y * 4 };
+    case 'flanker': {
+      const r = ghosts[0], ax = px + pd.x * 2, ay = py + pd.y * 2;
+      return { x: ax * 2 - Math.round(r.x), y: ay * 2 - Math.round(r.y) };
+    }
+    default: {
+      const dx = g.x - px, dy = g.y - py;
+      return dx * dx + dy * dy > 64 ? { x: px, y: py } : g.corner;
+    }
+  }
+}
+function chooseDir(g) {
+  const opts = DIR_ORDER.filter(d => !(d.x === -g.dir.x && d.y === -g.dir.y) && !blocked(g.x + d.x, g.y + d.y, false));
+  if (!opts.length) return { x: -g.dir.x, y: -g.dir.y };
+  if (g.fright && g.state !== 'eaten') return opts[Math.floor(Math.random() * opts.length)];
+  const tgt = g.state === 'eaten' ? EXIT : (modeIdx % 2 === 0 ? g.corner : chaseTarget(g));
+  let best = opts[0], bd = Infinity;
+  for (const d of opts) {
+    const dx = g.x + d.x - tgt.x, dy = g.y + d.y - tgt.y, dd = dx * dx + dy * dy;
+    if (dd < bd) { bd = dd; best = d; }
+  }
+  return best;
+}
+function approach(v, target, step) { return Math.abs(target - v) <= step ? target : v + Math.sign(target - v) * step; }
+function stepGhost(g, dt) {
+  if (g.state === 'house') {
+    g.bob += dt * 5; g.y = HOUSE_Y + Math.sin(g.bob) * .3;
+    g.dir = Math.cos(g.bob) < 0 ? DIRS.down : DIRS.up;
+    if (levelTime >= g.releaseAt) g.state = 'leave';
+    return;
+  }
+  if (g.state === 'leave') {
+    const step = 3.6 * dt;
+    if (g.x !== EXIT.x) { g.dir = g.x > EXIT.x ? DIRS.left : DIRS.right; g.x = approach(g.x, EXIT.x, step); g.y = approach(g.y, HOUSE_Y, step); }
+    else { g.dir = DIRS.up; g.y = approach(g.y, EXIT.y, step); }
+    if (g.x === EXIT.x && g.y === EXIT.y) {
+      g.state = 'active'; g.dir = { ...DIRS.left }; g.tx = g.x - 1; g.ty = g.y;
+    }
+    return;
+  }
+  if (g.state === 'enter') {
+    g.dir = DIRS.down; g.y = approach(g.y, HOUSE_Y, 9 * dt);
+    if (g.y === HOUSE_Y) { g.state = 'leave'; g.fright = false; }
+    return;
+  }
+  let dist = ghostSpeed(g) * dt, guard = 0;
+  while (dist > 1e-9 && guard++ < 8) {
+    const rem = Math.abs(g.tx - g.x) + Math.abs(g.ty - g.y);
+    if (dist < rem) { g.x += g.dir.x * dist; g.y += g.dir.y * dist; dist = 0; }
+    else {
+      g.x = g.tx; g.y = g.ty; dist -= rem; wrapX(g);
+      if (g.state === 'eaten' && g.x === EXIT.x && g.y === EXIT.y) { g.state = 'enter'; return; }
+      g.dir = chooseDir(g); g.tx = g.x + g.dir.x; g.ty = g.y + g.dir.y;
+    }
+  }
+}
+
+// ---------- Update ----------
+function update(dt) {
+  clock += dt;
+  popups.forEach(p => p.t -= dt); popups = popups.filter(p => p.t > 0);
+  if (state === 'menu' || state === 'over') return;
+  stateTimer += dt;
+  if (state === 'ready') { if (stateTimer > 2.2) setState('play'); return; }
+  if (state === 'dying') {
+    if (stateTimer > 1.8) {
+      lives--; renderHUD();
+      if (lives < 0) { lives = 0; renderHUD(); gameOver(); }
+      else { resetActors(); setState('ready'); }
+    }
+    return;
+  }
+  if (state === 'clear') {
+    if (stateTimer > 2.2) { level++; resetDots(); resetActors(); renderHUD(); setState('ready'); }
+    return;
+  }
+  // play
+  if (freeze > 0) { freeze -= dt; return; }
+  levelTime += dt;
+  if (frightTime > 0) {
+    frightTime -= dt;
+    if (frightTime <= 0) ghosts.forEach(g => g.fright = false);
+  } else {
+    modeTime += dt;
+    if (modeTime >= MODES[modeIdx]) {
+      modeTime = 0; modeIdx = Math.min(modeIdx + 1, MODES.length - 1);
+      ghosts.forEach(g => { if (g.state === 'active') reverse(g); });
+    }
+  }
+  if (bone) { bone.until -= dt; if (bone.until <= 0) bone = null; }
+  stepPlayer(dt);
+  if (state !== 'play') return;
+  for (const g of ghosts) stepGhost(g, dt);
+  for (const g of ghosts) {
+    if (g.state !== 'active' && g.state !== 'leave') continue;
+    let dx = Math.abs(g.x - player.x); dx = Math.min(dx, COLS - dx);
+    const dy = Math.abs(g.y - player.y);
+    if (dx * dx + dy * dy < .55) {
+      if (g.fright) {
+        g.fright = false; g.state = 'eaten';
+        const pts = 200 * Math.pow(2, combo++);
+        addScore(pts); popups.push({ x: g.x, y: g.y, text: String(pts), t: 1.2, color: '#4fd6c8' });
+        freeze = .45; sfx.eatGhost();
+      } else {
+        setState('dying'); sfx.die(); return;
+      }
+    }
+  }
+}
+function gameOver() {
+  setState('over');
+  $('overTitle').textContent = 'GAME OVER';
+  $('overText').textContent = `Score ${score}  -  Level ${level}` + (score >= high && score > 0 ? '  -  New high score!' : '');
+  show('overScreen');
+}
+
+// ---------- Rendering ----------
+const cx = x => (x + .5) * T, cy = y => (y + .5) * T;
+function buildMaze(wallColor) {
+  const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const isWall = (x, y) => x < 0 || x >= COLS || y < 0 || y >= ROWS || MAP[y][x] === '#';
+  g.fillStyle = '#07072a';
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (isWall(x, y)) g.fillRect(x * T, y * T, T, T);
+  g.strokeStyle = wallColor; g.lineWidth = Math.max(2, T * .14); g.lineCap = 'round';
+  const inset = T * .22;
+  const open = (ax, ay) => ay >= 0 && ay < ROWS && ax >= 0 && ax < COLS && MAP[ay][ax] !== '#';
+  // end offset along an edge: convex corner -> +inset, concave -> -inset, straight -> 0
+  const endOff = (side, diag) => open(side[0], side[1]) ? inset : (!open(diag[0], diag[1]) ? -inset : 0);
+  g.beginPath();
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    if (!isWall(x, y)) continue;
+    const X = x * T, Y = y * T;
+    if (open(x, y - 1)) { g.moveTo(X + endOff([x - 1, y], [x - 1, y - 1]), Y + inset); g.lineTo(X + T - endOff([x + 1, y], [x + 1, y - 1]), Y + inset); }
+    if (open(x, y + 1)) { g.moveTo(X + endOff([x - 1, y], [x - 1, y + 1]), Y + T - inset); g.lineTo(X + T - endOff([x + 1, y], [x + 1, y + 1]), Y + T - inset); }
+    if (open(x - 1, y)) { g.moveTo(X + inset, Y + endOff([x, y - 1], [x - 1, y - 1])); g.lineTo(X + inset, Y + T - endOff([x, y + 1], [x - 1, y + 1])); }
+    if (open(x + 1, y)) { g.moveTo(X + T - inset, Y + endOff([x, y - 1], [x + 1, y - 1])); g.lineTo(X + T - inset, Y + T - endOff([x, y + 1], [x + 1, y + 1])); }
+  }
+  g.stroke();
+  // clean up interior dark fill inside corners: paint path cells black
+  g.fillStyle = '#000';
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!isWall(x, y) && MAP[y][x] !== '-') g.fillRect(x * T, y * T, T, T);
+  g.fillStyle = '#000';
+  g.fillRect(10 * T, 8 * T, T, T);
+  g.fillStyle = '#ff9ad5'; g.fillRect(10 * T - 1, 8 * T + T * .4, T + 2, T * .2);
+  return c;
+}
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  T = Math.max(8, Math.floor(Math.min(r.width / COLS, r.height / ROWS)));
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.style.width = COLS * T + 'px'; canvas.style.height = ROWS * T + 'px';
+  canvas.width = Math.round(COLS * T * dpr); canvas.height = Math.round(ROWS * T * dpr);
+  mazeImg = buildMaze('#3b6cff'); mazeFlashImg = buildMaze('#ffffff');
+}
+
+function drawTennisBall(x, y, r) {
+  ctx.fillStyle = '#d7f53b'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, r * .22);
+  ctx.beginPath(); ctx.arc(x - r * 1.05, y, r * .8, -Math.PI / 3, Math.PI / 3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + r * 1.05, y, r * .8, Math.PI * 2 / 3, Math.PI * 4 / 3); ctx.stroke();
+}
+function drawBone(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-.5 + Math.sin(clock * 4) * .15);
+  ctx.fillStyle = '#fff4dc'; ctx.strokeStyle = '#c9a66b'; ctx.lineWidth = Math.max(1, s * .06);
+  const w = s * .5, h = s * .14, k = s * .17;
+  ctx.beginPath(); ctx.rect(-w, -h, w * 2, h * 2);
+  [[-w, -h], [-w, h], [w, -h], [w, h]].forEach(([a, b]) => { ctx.moveTo(a + k, b); ctx.arc(a, b, k, 0, Math.PI * 2); });
+  ctx.fill(); ctx.restore();
+}
+function drawDog(x, y, size, rot, scale) {
+  if (!dogSprite) return;
+  ctx.save(); ctx.translate(x, y);
+  ctx.scale(player.face < 0 ? -1 : 1, 1);
+  ctx.rotate(rot); ctx.scale(scale, scale);
+  ctx.drawImage(dogSprite, -size / 2, -size / 2, size, size);
+  ctx.restore();
+}
+// Original sheet-ghost design: floaty sheet, hollow eyes, little arms.
+function drawGhost(g) {
+  const x = cx(g.x), y = cy(g.y) + Math.sin(clock * 5 + g.i) * T * .06, r = T * .62;
+  const eyesOnly = g.state === 'eaten' || g.state === 'enter';
+  const d = g.dir || ZERO;
+  ctx.save(); ctx.translate(x, y);
+  if (!eyesOnly) {
+    let body = g.color, eye = '#1b1030';
+    if (g.fright) {
+      const flashing = frightTime < 2 && Math.floor(frightTime * 6) % 2 === 0;
+      body = flashing ? '#ffffff' : '#9fb4ff'; eye = '#2b2b7a';
+    }
+    ctx.rotate(-d.x * .12);
+    ctx.fillStyle = body;
+    // arms
+    const wave = Math.sin(clock * 8 + g.i) * r * .15;
+    ell(ctx, -r * .95, r * .05 - wave, r * .28, r * .16, .6);
+    ell(ctx, r * .95, r * .05 + wave, r * .28, r * .16, -.6);
+    // sheet
+    ctx.beginPath();
+    ctx.moveTo(-r * .8, r * .7);
+    ctx.quadraticCurveTo(-r * .9, -r * 1.15, 0, -r * 1.1);
+    ctx.quadraticCurveTo(r * .9, -r * 1.15, r * .8, r * .7);
+    const tail = Math.sin(clock * 7 + g.i) * r * .18;
+    ctx.quadraticCurveTo(r * .55, r * 1.05, r * .3, r * .78);
+    ctx.quadraticCurveTo(r * .1, r * 1.1 + tail, -r * .15, r * .8);
+    ctx.quadraticCurveTo(-r * .45, r * 1.12 - tail, -r * .8, r * .7);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ell(ctx, -r * .35, -r * .65, r * .18, r * .1, -.6);
+    // hollow eyes + mouth
+    ctx.fillStyle = eye;
+    if (g.fright) {
+      ell(ctx, -r * .28, -r * .3, r * .1, r * .1); ell(ctx, r * .28, -r * .3, r * .1, r * .1);
+      ctx.strokeStyle = eye; ctx.lineWidth = r * .09; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-r * .3, r * .2); ctx.quadraticCurveTo(0, r * .02, r * .3, r * .2); ctx.stroke();
+    } else {
+      const ex = d.x * r * .12, ey = d.y * r * .1;
+      ell(ctx, -r * .28 + ex, -r * .32 + ey, r * .13, r * .2, .15);
+      ell(ctx, r * .28 + ex, -r * .32 + ey, r * .13, r * .2, -.15);
+      ell(ctx, ex * .8, r * .18 + ey, r * .12, r * .16);
+    }
+  } else {
+    ctx.fillStyle = '#fff';
+    ell(ctx, -r * .3, -r * .2, r * .2, r * .26); ell(ctx, r * .3, -r * .2, r * .2, r * .26);
+    ctx.fillStyle = '#1b1030';
+    ell(ctx, -r * .3 + d.x * r * .1, -r * .2 + d.y * r * .1, r * .1, r * .13);
+    ell(ctx, r * .3 + d.x * r * .1, -r * .2 + d.y * r * .1, r * .1, r * .13);
+  }
+  ctx.restore();
+}
+function render() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const flash = state === 'clear' && Math.floor(stateTimer * 5) % 2 === 1;
+  if (mazeImg) ctx.drawImage(flash ? mazeFlashImg : mazeImg, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // dots
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const d = dots[y] && dots[y][x];
+    if (d === 1) { ctx.fillStyle = '#ffd9a8'; ctx.beginPath(); ctx.arc(cx(x), cy(y), Math.max(1.5, T * .12), 0, Math.PI * 2); ctx.fill(); }
+    else if (d === 2 && (state !== 'play' || Math.floor(clock * 4) % 2 === 0)) drawTennisBall(cx(x), cy(y), T * .36);
+  }
+  if (bone) drawBone(cx(BONE_POS.x), cy(BONE_POS.y), T * 1.3);
+  if (state !== 'menu' && player) {
+    if (state !== 'dying' || stateTimer < .4) ghosts.forEach(drawGhost);
+    const size = T * 1.45;
+    if (state === 'dying') {
+      const k = Math.max(0, (stateTimer - .4) / 1.2);
+      if (k < 1) drawDog(cx(player.x), cy(player.y), size, k * 12, 1 - k);
+    } else {
+      const bounce = player.moving && state === 'play' ? 1 + Math.sin(clock * 20) * .06 : 1;
+      const tilt = player.dir.y * .35;
+      drawDog(cx(player.x), cy(player.y), size, tilt, bounce);
+    }
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const p of popups) {
+    ctx.font = `800 ${Math.round(T * .75)}px -apple-system,system-ui,sans-serif`;
+    ctx.fillStyle = p.color; ctx.fillText(p.text, cx(p.x), cy(p.y) - (1.5 - p.t) * T * .5);
+  }
+  if (state === 'ready') {
+    ctx.font = `800 ${Math.round(T * .9)}px -apple-system,system-ui,sans-serif`;
+    ctx.fillStyle = '#ffd400'; ctx.fillText(level > 1 && stateTimer < 2.2 ? `LEVEL ${level}` : 'READY!', cx(10), cy(BONE_POS.y));
+  }
+}
+
+// ---------- HUD / overlays ----------
+function renderHUD() {
+  $('score').textContent = score; $('high').textContent = high; $('lvl').textContent = 'LV ' + level;
+  renderLives();
+}
+function renderLives() {
+  const el = $('lives'); el.innerHTML = '';
+  if (!dogIconURL) return;
+  for (let i = 0; i < Math.min(lives, 6); i++) { const im = new Image(); im.src = dogIconURL; im.alt = ''; el.appendChild(im); }
+}
+function show(id) { $(id).classList.add('show'); }
+function hide(id) { $(id).classList.remove('show'); }
+
+function startGame() { unlockAudio(); hide('startScreen'); hide('overScreen'); hide('pauseScreen'); paused = false; newGame(); }
+function toMenu() { hide('pauseScreen'); hide('overScreen'); paused = false; state = 'menu'; show('startScreen'); }
+function togglePause() {
+  if (state === 'menu' || state === 'over') return;
+  paused = !paused; paused ? show('pauseScreen') : hide('pauseScreen');
+}
+
+// ---------- Input ----------
+function setDir(name) { if (player && DIRS[name]) player.next = { ...DIRS[name] }; }
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  const map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
+  if (map[k]) { setDir(map[k]); e.preventDefault(); }
+  else if (k === ' ' || k === 'p' || k === 'Escape') { togglePause(); e.preventDefault(); }
+  else if (k === 'Enter' && state === 'menu') startGame();
+});
+const stage = $('stage');
+let sx = 0, sy = 0, swiping = false;
+stage.addEventListener('touchstart', e => {
+  unlockAudio();
+  if (e.target.closest('.overlay.show')) return;
+  const t = e.touches[0]; sx = t.clientX; sy = t.clientY; swiping = true; e.preventDefault();
+}, { passive: false });
+stage.addEventListener('touchmove', e => {
+  if (!swiping) return;
+  const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+  if (Math.abs(dx) > 16 || Math.abs(dy) > 16) {
+    setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    sx = t.clientX; sy = t.clientY;
+  }
+  e.preventDefault();
+}, { passive: false });
+stage.addEventListener('touchend', () => { swiping = false; });
+// mouse drag (desktop testing)
+let mdown = false;
+stage.addEventListener('mousedown', e => { if (e.target.closest('.overlay.show')) return; mdown = true; sx = e.clientX; sy = e.clientY; });
+window.addEventListener('mouseup', () => mdown = false);
+stage.addEventListener('mousemove', e => {
+  if (!mdown) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.abs(dx) > 16 || Math.abs(dy) > 16) { setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); sx = e.clientX; sy = e.clientY; }
+});
+document.querySelectorAll('.dpad button').forEach(b => {
+  const press = e => { e.preventDefault(); unlockAudio(); setDir(b.dataset.d); b.classList.add('on'); };
+  const release = () => b.classList.remove('on');
+  b.addEventListener('pointerdown', press);
+  b.addEventListener('touchstart', press, { passive: false });
+  ['pointerup', 'pointerleave', 'pointercancel', 'touchend'].forEach(ev => b.addEventListener(ev, release));
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && (state === 'play' || state === 'ready')) togglePause(); });
+
+$('playBtn').onclick = startGame;
+$('againBtn').onclick = startGame;
+$('menuBtn').onclick = toMenu;
+$('quitBtn').onclick = toMenu;
+$('resumeBtn').onclick = togglePause;
+$('pauseBtn').onclick = togglePause;
+$('muteBtn').onclick = () => { unlockAudio(); muted = !muted; store.set('muted', muted ? '1' : '0'); updateMute(); if (!muted) sfx.bark(); };
+$('resetPhotoBtn').onclick = () => { store.del('dogPhoto'); setSprite(null); };
+
+// ---------- Photo cropper ----------
+const crop = { img: null, zoom: 1, ox: 0, oy: 0, base: 1 };
+const cc = $('cropCanvas'), cg = cc.getContext('2d');
+const CS = cc.width; // backing size; displayed at 280 css px
+$('photoBtn').onclick = () => { unlockAudio(); $('fileInput').value = ''; $('fileInput').click(); };
+$('fileInput').onchange = e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    crop.img = img; crop.zoom = 1; crop.ox = 0; crop.oy = 0;
+    crop.base = CS / Math.min(img.naturalWidth, img.naturalHeight);
+    $('zoom').value = 1; drawCrop(); show('cropScreen');
+  };
+  img.onerror = () => alert("Sorry, that photo couldn't be opened. Try a JPG or PNG.");
+  img.src = url;
+};
+function clampCrop() {
+  const s = crop.base * crop.zoom, w = crop.img.naturalWidth * s, h = crop.img.naturalHeight * s;
+  const mx = Math.max(0, (w - CS) / 2), my = Math.max(0, (h - CS) / 2);
+  crop.ox = Math.max(-mx, Math.min(mx, crop.ox)); crop.oy = Math.max(-my, Math.min(my, crop.oy));
+}
+function paintCrop(g, size) {
+  const k = size / CS, s = crop.base * crop.zoom * k, w = crop.img.naturalWidth * s, h = crop.img.naturalHeight * s;
+  g.drawImage(crop.img, size / 2 - w / 2 + crop.ox * k, size / 2 - h / 2 + crop.oy * k, w, h);
+}
+function drawCrop() {
+  clampCrop();
+  cg.clearRect(0, 0, CS, CS); paintCrop(cg, CS);
+  cg.save(); cg.fillStyle = 'rgba(0,0,0,.6)'; cg.beginPath(); cg.rect(0, 0, CS, CS);
+  cg.arc(CS / 2, CS / 2, CS / 2 - 10, 0, Math.PI * 2, true); cg.fill('evenodd');
+  cg.strokeStyle = '#ffd400'; cg.lineWidth = 8; cg.beginPath(); cg.arc(CS / 2, CS / 2, CS / 2 - 10, 0, Math.PI * 2); cg.stroke();
+  cg.restore();
+}
+$('zoom').oninput = e => { crop.zoom = +e.target.value; drawCrop(); };
+let drag = null;
+const box = $('cropBox');
+box.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; box.setPointerCapture(e.pointerId); e.preventDefault(); });
+box.addEventListener('pointermove', e => {
+  if (!drag) return; const k = CS / box.clientWidth;
+  crop.ox += (e.clientX - drag.x) * k; crop.oy += (e.clientY - drag.y) * k; drag = { x: e.clientX, y: e.clientY }; drawCrop();
+});
+['pointerup', 'pointercancel'].forEach(ev => box.addEventListener(ev, () => drag = null));
+box.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+$('cropCancel').onclick = () => hide('cropScreen');
+$('cropSave').onclick = () => {
+  const out = document.createElement('canvas'); out.width = out.height = 256;
+  paintCrop(out.getContext('2d'), 256);
+  const data = out.toDataURL('image/jpeg', .9);
+  if (!store.set('dogPhoto', data)) alert('Could not save the photo on this device, but it will be used until you close the page.');
+  setSprite(out); hide('cropScreen'); sfx.bark();
+};
+
+// ---------- Main loop ----------
+let last = performance.now();
+function frame(now) {
+  let dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!paused) {
+    while (dt > 0) { const s = Math.min(dt, 1 / 120); update(s); dt -= s; }
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+resetDots(); resetActors();
+loadSprite(); updateMute(); renderHUD(); resize();
+requestAnimationFrame(frame);
+window.__game = { get state() { return state; }, get player() { return player; }, get ghosts() { return ghosts; }, get score() { return score; }, get dotsLeft() { return dotsLeft; }, setDir, startGame };
+})();
+</script>
+</body>
+</html>
