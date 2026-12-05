@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Doggo Chase">
+<meta name="apple-mobile-web-app-title" content="Drogo Chase">
 <meta name="theme-color" content="#000000">
-<title>Doggo Chase</title>
+<title>Drogo Chase</title>
 <link rel="icon" href="data:,">
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -18,7 +18,7 @@
   #hud .val{font-size:22px;font-variant-numeric:tabular-nums}
   #mid{display:flex;align-items:center;gap:10px}
   #lives{display:flex;gap:4px;min-height:28px;align-items:center}
-  #lives img{width:28px;height:28px}
+  #lives img{height:24px;image-rendering:pixelated}
   #lvl{font-size:14px;color:#9cf}
   .hbtn{background:#222;color:#fff;border:2px solid #444;border-radius:10px;font-size:18px;font-weight:700;width:46px;height:42px;padding:0;cursor:pointer}
   #main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -38,7 +38,7 @@
   .big{background:#ffd400;color:#000;border:none;border-radius:14px;font-size:22px;font-weight:800;padding:14px 34px;cursor:pointer;min-width:240px}
   .sec{background:#222;color:#fff;border:2px solid #555;border-radius:14px;font-size:17px;font-weight:700;padding:11px 22px;cursor:pointer;min-width:240px}
   #cropScreen{background:#000}
-  #heroDog{width:150px;height:150px}
+  #heroDog{width:224px;height:144px;image-rendering:pixelated}
   #cropBox{position:relative;width:280px;height:280px;touch-action:none;cursor:grab}
   #cropCanvas{width:280px;height:280px;border-radius:12px;background:#111}
   #zoom{width:260px}
@@ -61,12 +61,12 @@
       <canvas id="game"></canvas>
 
       <div class="overlay show" id="startScreen">
-        <h1>DOGGO CHASE</h1>
-        <canvas id="heroDog" width="300" height="300"></canvas>
+        <h1>DROGO CHASE</h1>
+        <canvas id="heroDog" width="336" height="216"></canvas>
         <p>Eat every treat and dodge the ghosts. Grab a tennis ball to turn the tables!<br>Swipe on the maze or use the arrow pad.</p>
         <button class="big" id="playBtn">PLAY</button>
-        <button class="sec" id="photoBtn">Use my dog's photo</button>
-        <button class="sec" id="resetPhotoBtn" style="display:none">Use cartoon dog</button>
+        <button class="sec" id="photoBtn">Use a photo instead</button>
+        <button class="sec" id="resetPhotoBtn" style="display:none">Back to Drogo</button>
       </div>
 
       <div class="overlay" id="pauseScreen">
@@ -198,14 +198,33 @@ function buildSprite(src) {
   g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 8, 0, Math.PI * 2); g.stroke();
   return c;
 }
+// Drogo pixel-art run cycle: 6 frames of 56x36, facing right.
+const DROGO = { frames: 6, w: 56, h: 36, fps: 1000 / 70, img: new Image() };
+DROGO.img.src = 'data:image/png;base64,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';
+let usePhoto = false;
+function drogoIcon() {
+  const c = document.createElement('canvas'); c.width = DROGO.w; c.height = DROGO.h;
+  c.getContext('2d').drawImage(DROGO.img, 0, 0, DROGO.w, DROGO.h, 0, 0, DROGO.w, DROGO.h);
+  return c.toDataURL('image/png');
+}
 function setSprite(src) {
-  dogSprite = buildSprite(src);
-  dogIconURL = dogSprite.toDataURL('image/png');
-  const h = $('heroDog'), hg = h.getContext('2d');
-  hg.clearRect(0, 0, h.width, h.height); hg.drawImage(dogSprite, 0, 0, h.width, h.height);
-  $('resetPhotoBtn').style.display = store.get('dogPhoto', null) ? '' : 'none';
+  usePhoto = !!src;
+  dogSprite = src ? buildSprite(src) : null;
+  dogIconURL = src ? dogSprite.toDataURL('image/png') : (DROGO.img.complete ? drogoIcon() : '');
+  $('resetPhotoBtn').style.display = usePhoto ? '' : 'none';
+  drawHero();
   renderLives();
 }
+function drawHero() {
+  const h = $('heroDog'), hg = h.getContext('2d');
+  hg.clearRect(0, 0, h.width, h.height); hg.imageSmoothingEnabled = false;
+  if (usePhoto && dogSprite) { const s = h.height; hg.drawImage(dogSprite, (h.width - s) / 2, 0, s, s); }
+  else if (DROGO.img.complete) {
+    const f = Math.floor(clock * DROGO.fps) % DROGO.frames;
+    hg.drawImage(DROGO.img, f * DROGO.w, 0, DROGO.w, DROGO.h, (h.width - DROGO.w * 6) / 2, (h.height - DROGO.h * 6) / 2, DROGO.w * 6, DROGO.h * 6);
+  }
+}
+DROGO.img.onload = () => { if (!usePhoto) setSprite(null); };
 function loadSprite() {
   const data = store.get('dogPhoto', null);
   if (!data) { setSprite(null); return; }
@@ -267,7 +286,7 @@ function resetDots() {
   dotsLeft = dots.flat().filter(Boolean).length; dotsEaten = 0;
 }
 function resetActors() {
-  player = { x: START.x, y: START.y, tx: START.x, ty: START.y, dir: { ...ZERO }, next: { ...DIRS.left }, face: -1, moving: false };
+  player = { x: START.x, y: START.y, tx: START.x, ty: START.y, dir: { ...ZERO }, next: { ...DIRS.left }, face: -1, moving: false, anim: 0 };
   const rel = Math.max(0, 1 - (level - 1) * .25);
   const releases = [0, 1 * rel + .5, 5 * rel + 1, 10 * rel + 1.5];
   ghosts = GHOST_DEFS.map((d, i) => {
@@ -328,6 +347,7 @@ function stepPlayer(dt) {
     }
   }
   if (p.dir.x) p.face = p.dir.x;
+  if (p.moving) p.anim += dt;
 }
 function eatAt(x, y) {
   const d = dots[y] && dots[y][x];
@@ -531,11 +551,16 @@ function drawBone(x, y, s) {
   ctx.fill(); ctx.restore();
 }
 function drawDog(x, y, size, rot, scale) {
-  if (!dogSprite) return;
   ctx.save(); ctx.translate(x, y);
   ctx.scale(player.face < 0 ? -1 : 1, 1);
   ctx.rotate(rot); ctx.scale(scale, scale);
-  ctx.drawImage(dogSprite, -size / 2, -size / 2, size, size);
+  if (usePhoto && dogSprite) ctx.drawImage(dogSprite, -size / 2, -size / 2, size, size);
+  else if (DROGO.img.complete) {
+    const w = size * 1.6, h = w * DROGO.h / DROGO.w;
+    const f = player.moving && state === 'play' ? Math.floor(player.anim * DROGO.fps) % DROGO.frames : 0;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(DROGO.img, f * DROGO.w, 0, DROGO.w, DROGO.h, -w / 2, -h * .55, w, h);
+  }
   ctx.restore();
 }
 // Original sheet-ghost design: floaty sheet, hollow eyes, little arms.
@@ -608,7 +633,7 @@ function render() {
       const k = Math.max(0, (stateTimer - .4) / 1.2);
       if (k < 1) drawDog(cx(player.x), cy(player.y), size, k * 12, 1 - k);
     } else {
-      const bounce = player.moving && state === 'play' ? 1 + Math.sin(clock * 20) * .06 : 1;
+      const bounce = usePhoto && player.moving && state === 'play' ? 1 + Math.sin(clock * 20) * .06 : 1;
       const tilt = player.dir.y * .35;
       drawDog(cx(player.x), cy(player.y), size, tilt, bounce);
     }
@@ -758,6 +783,7 @@ function frame(now) {
     while (dt > 0) { const s = Math.min(dt, 1 / 120); update(s); dt -= s; }
   }
   render();
+  if (state === 'menu') drawHero();
   requestAnimationFrame(frame);
 }
 
