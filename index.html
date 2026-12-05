@@ -10,6 +10,8 @@
 <meta name="theme-color" content="#000000">
 <title>Drogo Pac Attack</title>
 <link rel="icon" href="data:,">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -544,7 +546,12 @@ function update(dt) {
     }
   }
 }
-function loadScores() { try { const a = JSON.parse(store.get('scores', '[]')); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function loadScores() {
+  try {
+    const a = JSON.parse(store.get('scores', '[]'));
+    return Array.isArray(a) ? a.filter(e => e && typeof e === 'object').map(e => ({ name: String(e.name || 'Drogo').slice(0, 12), score: Math.max(0, Math.floor(+e.score) || 0), level: Math.max(1, Math.floor(+e.level) || 1), diff: DIFFS[e.diff] ? e.diff : 'normal', t: +e.t || 0 })).sort((x, y) => y.score - x.score).slice(0, 10) : [];
+  } catch (e) { return []; }
+}
 function saveScores(a) { store.set('scores', JSON.stringify(a.slice(0, 10))); }
 function topScore() { const a = loadScores(); return Math.max(a.length ? a[0].score : 0, +store.get('highScore', '0') || 0); }
 function qualifies(sc) { const a = loadScores(); return sc > 0 && (a.length < 10 || sc > a[a.length - 1].score); }
@@ -893,7 +900,6 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
 resetDots(); resetActors();
 loadSprite(); updateMute(); renderHUD(); resize();
 requestAnimationFrame(frame);
-window.__game = { power() { startFright(); }, gotoLevel(l) { level = l; loadMaze(l); resetDots(); resetActors(); renderHUD(); setState("ready"); }, die() { lives = 0; setState("dying"); }, get state() { return state; }, get player() { return player; }, get ghosts() { return ghosts; }, get score() { return score; }, get dotsLeft() { return dotsLeft; }, setDir, startGame };
 })();
 </script>
 </body>
