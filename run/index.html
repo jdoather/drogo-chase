@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drogo Dash">
+<meta name="theme-color" content="#000000">
+<title>Drogo Dash</title>
+<link rel="icon" href="data:,">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #hud{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;font-weight:700;letter-spacing:.06em;flex:0 0 auto}
+  #hud .lbl{color:#ffd400;font-size:12px;display:block}
+  #hud .val{font-size:22px;font-variant-numeric:tabular-nums}
+  #hearts{font-size:24px;letter-spacing:4px;color:#ff4d6d;min-width:90px;text-align:center}
+  .hbtn{background:#222;color:#fff;border:2px solid #444;border-radius:10px;font-size:18px;font-weight:700;width:46px;height:42px;padding:0;cursor:pointer}
+  #stage{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+  canvas#game{display:block;background:#000;border-radius:6px}
+  #ctrl{flex:0 0 auto;display:flex;justify-content:space-between;gap:16px;padding:12px 18px 18px}
+  #ctrl button{flex:1;max-width:320px;height:96px;border-radius:22px;font-size:24px;font-weight:900;letter-spacing:.08em;border:3px solid;touch-action:none;cursor:pointer}
+  #jumpBtn{background:#13284d;border-color:#3b8cff;color:#9fd0ff}
+  #buttBtn{background:#4d1a13;border-color:#ff7a3b;color:#ffc69f}
+  #ctrl button.on{filter:brightness(1.8)}
+  body.nopad #ctrl{display:none}
+  @media (orientation:landscape) and (max-height:500px){#ctrl button{height:64px;font-size:18px}#hud{padding:4px 12px}}
+  .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:20px;text-align:center;background:rgba(0,0,0,.82);overflow-y:auto;z-index:5}
+  .overlay.show{display:flex;animation:fadeIn .25s ease-out}
+  @keyframes fadeIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+  @keyframes pulse{50%{opacity:.3}}
+  .overlay h1{margin:0;font-size:min(50px,9vw);white-space:nowrap;color:#ffd400;letter-spacing:.08em;text-shadow:0 0 12px #ff8a00}
+  .overlay h2{margin:0;font-size:32px;color:#ffd400}
+  .overlay p{margin:0;max-width:460px;line-height:1.45;color:#ddd;font-size:16px}
+  .tap{font-size:26px;font-weight:800;letter-spacing:.12em;animation:pulse 1.2s infinite}
+  #titleScreen{background:#000;cursor:pointer}
+  .dogc{width:224px;height:135px;image-rendering:pixelated}
+  #titleDog{width:340px;height:140px;max-width:90vw;image-rendering:pixelated}
+  .big{background:#ffd400;color:#000;border:none;border-radius:14px;font-size:22px;font-weight:800;padding:14px 34px;cursor:pointer;min-width:240px}
+  .sec{background:#222;color:#fff;border:2px solid #555;border-radius:14px;font-size:17px;font-weight:700;padding:11px 22px;cursor:pointer;min-width:240px}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:20px;min-width:260px;font-size:18px;font-weight:700}
+  .toggle button{min-width:90px;padding:8px 0;border-radius:12px;border:2px solid #555;background:#222;color:#ccc;font-size:16px;font-weight:800;cursor:pointer}
+  .toggle button.on{background:#3b6cff;border-color:#3b6cff;color:#fff}
+  #nameInput{font-size:24px;padding:10px 14px;border-radius:12px;border:2px solid #ffd400;background:#111;color:#fff;text-align:center;width:240px;-webkit-user-select:text;user-select:text}
+  #scoresTable{border-collapse:collapse;font-size:17px;min-width:280px;max-width:480px;width:90%}
+  #scoresTable th{color:#ffd400;font-size:13px;letter-spacing:.06em;padding:6px 8px;border-bottom:1px solid #444}
+  #scoresTable td{padding:7px 8px;border-bottom:1px solid #222;text-align:center}
+  #scoresTable .nm{text-align:left;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #scoresTable .num{text-align:right;font-variant-numeric:tabular-nums}
+  #scoresTable tr.me td{color:#ffd400;font-weight:800}
+  @media (max-width:500px){.overlay{gap:8px;padding:12px}.dogc{width:140px;height:84px}.overlay p{font-size:13px}.big{padding:10px 0}.sec{padding:7px 0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <div><span class="lbl">SCORE</span><span class="val" id="score">0</span></div>
+    <div id="hearts"></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="text-align:right"><span class="lbl">BEST</span><span class="val" id="best">0</span></div>
+      <button class="hbtn" id="muteBtn" aria-label="Sound">&#9834;</button>
+      <button class="hbtn" id="pauseBtn" aria-label="Pause">II</button>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div class="overlay show" id="titleScreen">
+      <h1>DROGO DASH</h1>
+      <canvas id="titleDog" width="340" height="140"></canvas>
+      <div class="tap">TAP TO START</div>
+    </div>
+    <div class="overlay" id="menuScreen">
+      <h1>DROGO DASH</h1>
+      <canvas class="dogc" id="menuDog" width="340" height="205"></canvas>
+      <p><b>JUMP</b> (left side or &#8593;) over holes.<br><b>HEADBUTT</b> (right side or &#8594;) to smash crates, fences, ghosts and vacuums. Grab tennis balls for Zoomies!</p>
+      <button class="big" id="playBtn">PLAY</button>
+      <button class="sec" id="scoresBtn">High scores</button>
+      <button class="sec" id="settingsBtn">Settings</button>
+      <button class="sec" id="hubBtn">More Drogo games</button>
+    </div>
+    <div class="overlay" id="settingsScreen">
+      <h2>SETTINGS</h2>
+      <div class="toggle">Music <button id="optMusic"></button></div>
+      <div class="toggle">Sound effects <button id="optSfx"></button></div>
+      <div class="toggle">Buttons <button id="optPad"></button></div>
+      <button class="big" id="settingsDone">DONE</button>
+    </div>
+    <div class="overlay" id="pauseScreen">
+      <h2>PAUSED</h2>
+      <canvas class="dogc" id="pauseDog" width="340" height="205"></canvas>
+      <button class="big" id="resumeBtn">RESUME</button>
+      <button class="sec" id="quitBtn">Quit to menu</button>
+    </div>
+    <div class="overlay" id="overScreen">
+      <h2>GAME OVER</h2>
+      <canvas class="dogc" id="overDog" width="340" height="205"></canvas>
+      <p id="overText"></p>
+      <button class="big" id="againBtn">PLAY AGAIN</button>
+      <button class="sec" id="overScoresBtn">High scores</button>
+      <button class="sec" id="overMenuBtn">Menu</button>
+    </div>
+    <div class="overlay" id="nameScreen">
+      <h2>NEW HIGH SCORE!</h2>
+      <canvas class="dogc" id="nameDog" width="340" height="205"></canvas>
+      <p id="nameText"></p>
+      <input id="nameInput" type="text" maxlength="12" placeholder="Your name" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+      <button class="big" id="nameSave">SAVE</button>
+    </div>
+    <div class="overlay" id="scoresScreen">
+      <h2>HIGH SCORES</h2>
+      <table id="scoresTable"><thead><tr><th>#</th><th class="nm">Name</th><th class="num">Score</th><th class="num">Meters</th></tr></thead><tbody id="scoreRows"></tbody></table>
+      <button class="big" id="scoresPlay">PLAY</button>
+      <button class="sec" id="scoresBack">Menu</button>
+    </div>
+  </div>
+  <div id="ctrl">
+    <button id="jumpBtn">&#8593; JUMP</button>
+    <button id="buttBtn">HEADBUTT &#8594;</button>
+  </div>
+</div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+const nowS = () => performance.now() / 1000;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ---------- Drogo sprite sheet: one row per animation, 68x41 frames, facing right ----------
+const DROGO = { w: 68, h: 41, img: new Image(), anims: {"charge":{"row":0,"n":6,"dur":[70,70,70,70,70,70]},"damage":{"row":1,"n":4,"dur":[100,100,100,100]},"headbutt":{"row":2,"n":5,"dur":[100,100,100,300,100]},"panting":{"row":3,"n":6,"dur":[150,150,150,150,150,150]},"resistance":{"row":4,"n":6,"dur":[70,70,70,500,100,100]},"resting":{"row":5,"n":8,"dur":[150,150,150,150,150,150,150,150]}} };
+DROGO.img.src = '../drogo.png';
+function drogoFrame(name, t, loopFrom) {
+  const a = DROGO.anims[name], total = a.dur.reduce((s, v) => s + v, 0);
+  let ms = Math.max(0, t * 1000);
+  if (loopFrom === undefined) ms %= total;
+  else if (ms >= total) { const lt = a.dur.slice(loopFrom).reduce((s, v) => s + v, 0); ms = total - lt + (ms - total) % lt; }
+  for (let i = 0; i < a.n; i++) { if (ms < a.dur[i]) return i; ms -= a.dur[i]; }
+  return a.n - 1;
+}
+const animLen = name => DROGO.anims[name].dur.reduce((s, v) => s + v, 0) / 1000;
+function drawDrogo(g, name, f, x, y, w, h) {
+  if (DROGO.img.complete && DROGO.img.naturalWidth) g.drawImage(DROGO.img, f * DROGO.w, DROGO.anims[name].row * DROGO.h, DROGO.w, DROGO.h, x, y, w, h);
+}
+function drawPortrait(id, name, t, loopFrom) {
+  const c = $(id), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
+  drawDrogo(g, name, drogoFrame(name, t, loopFrom), (c.width - DROGO.w * 5) / 2, (c.height - DROGO.h * 5) / 2, DROGO.w * 5, DROGO.h * 5);
+}
+
+// ---------- Audio ----------
+let actx = null, muted = store.get('dashMuted', '0') === '1';
+let optMusic = store.get('dashMusic', '1') === '1', optSfx = store.get('dashSfx', '1') === '1', optPad = store.get('dashPad', '1') === '1';
+let sfxG = null, musG = null;
+function unlockAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  if (actx.state === 'suspended') actx.resume();
+}
+function sfxBus() { if (!sfxG) { sfxG = actx.createGain(); sfxG.connect(actx.destination); } return sfxG; }
+function musBus() { if (!musG) { musG = actx.createGain(); musG.gain.value = .55; musG.connect(actx.destination); } return musG; }
+function tone(f, dur, type, vol, f2, delay) {
+  if (muted || !optSfx || !actx) return;
+  const t0 = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(vol || .05, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(sfxBus()); o.start(t0); o.stop(t0 + dur + .02);
+}
+function noise(dur, vol, freq, delay) {
+  if (muted || !optSfx || !actx) return;
+  const t0 = actx.currentTime + (delay || 0), n = Math.floor(actx.sampleRate * dur), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq || 1800; g.gain.value = vol || .1;
+  s.connect(f).connect(g).connect(sfxBus()); s.start(t0);
+}
+const sfx = {
+  jump() { tone(330, .16, 'square', .04, 660); },
+  butt() { noise(.08, .08, 900); tone(180, .1, 'square', .04, 120); },
+  smash() { noise(.18, .16, 700); tone(220, .12, 'sawtooth', .04, 90); },
+  bone() { tone(880, .06, 'square', .035); tone(1320, .08, 'square', .03, null, .05); },
+  ball() { tone(200, .35, 'sawtooth', .05, 800); sfx.bark(); },
+  bark() { tone(500, .08, 'sawtooth', .06, 250); tone(520, .1, 'sawtooth', .06, 240, .14); },
+  hit() { tone(900, .2, 'sine', .09, 600); noise(.1, .1, 400); },
+  over() { tone(900, .25, 'sine', .09, 700); tone(850, .35, 'sine', .08, 500, .25); tone(600, .7, 'sine', .07, 180, .6); },
+  start() { [392, 523, 659, 784].forEach((f, i) => tone(f, .12, 'square', .045, null, i * .12)); },
+};
+// Original chiptune loop; a faster loop plays during Zoomies.
+const MUSIC = {
+  lead: [67,0,71,74, 79,0,74,71, 72,0,76,79, 84,0,79,76, 74,0,78,81, 86,0,81,78, 79,78,76,74, 71,0,74,0],
+  bass: [43,0,55,0, 43,0,55,0, 48,0,60,0, 48,0,60,0, 50,0,62,0, 50,0,62,0, 43,0,55,0, 50,0,62,0],
+  zoom: [79,83,86,83, 81,84,88,84, 79,83,86,91, 88,86,84,83],
+};
+let musStep = 0, musNext = 0;
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+function musNote(n, t, dur, type, vol) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = midi(n);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(musBus()); o.start(t); o.stop(t + dur + .02);
+}
+setInterval(() => {
+  if (!actx || muted || !optMusic || paused || state !== 'play') { musNext = 0; return; }
+  if (musNext < actx.currentTime) musNext = actx.currentTime + .05;
+  while (musNext < actx.currentTime + .15) {
+    const z = zoomT > 0, step = z ? .085 : .11;
+    if (z) { musNote(MUSIC.zoom[musStep % 16], musNext, step * .9, 'square', .025); if (musStep % 2 === 0) musNote(43 + (musStep % 8 < 4 ? 0 : 5), musNext, step * 1.4, 'triangle', .07); }
+    else {
+      const n = MUSIC.lead[musStep % 32], b = MUSIC.bass[musStep % 32];
+      if (n) musNote(n, musNext, step * 1.5, 'square', .02);
+      if (b) musNote(b, musNext, step * 1.8, 'triangle', .08);
+      if (musStep % 4 === 2) { const s = actx.createBufferSource(); s.buffer = hatBuf(); const g = actx.createGain(); g.gain.value = .025; s.connect(g).connect(musBus()); s.start(musNext); }
+    }
+    musStep++; musNext += step;
+  }
+}, 40);
+let hat = null;
+function hatBuf() {
+  if (hat) return hat;
+  const n = Math.floor(actx.sampleRate * .03); hat = actx.createBuffer(1, n, actx.sampleRate);
+  const d = hat.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  return hat;
+}
+
+// ---------- World ----------
+const H = 270, GROUND = 226, DS = 1.5, DX = 46;
+const GRAV = 1900, JUMP_V = 600;
+let W = 480, scale = 1, dpr = 1;
+const canvas = $('game'), ctx = canvas.getContext('2d');
+let state = 'title', paused = false, stateT = 0, clock = 0;
+let score = 0, dist = 0, speed = 0, lives = 3, spawnIn = 0;
+let obs = [], treats = [], parts = [], popups = [];
+let dog, zoomT = 0, shake = 0, lastEntry = null;
+const KINDS = {
+  crate:  { w: 32, h: 32, brk: true, pts: 50, col: '#b5793a' },
+  crate2: { w: 32, h: 64, brk: true, pts: 100, col: '#b5793a' },
+  fence:  { w: 30, h: 40, brk: true, pts: 50, col: '#f4efe6' },
+  ghost:  { w: 34, h: 34, brk: true, pts: 200, col: '#b06cff', fly: 52 },
+  vacuum: { w: 46, h: 30, brk: true, pts: 150, col: '#9aa3b5', fast: 90 },
+  hole:   { w: 64, h: 0, brk: false, pts: 0, col: '#000' },
+};
+const GHOST_COLS = ['#b06cff', '#7dff6a', '#4fd6c8', '#ff7a59'];
+const meters = () => Math.floor(dist / 40);
+function baseSpeed() { return Math.min(250 + meters() * .32, 560); }
+
+function resetRun() {
+  score = 0; dist = 0; lives = 3; spawnIn = 500; zoomT = 0; shake = 0;
+  obs = []; treats = []; parts = []; popups = [];
+  dog = { y: GROUND, vy: 0, air: false, butt: 0, hit: 0, inv: 0, act: null, actT: 0, jumpBuf: 0, run: 0 };
+  speed = baseSpeed(); renderHUD();
+}
+function setState(s) { state = s; stateT = 0; }
+
+function spawn() {
+  const m = meters(), opts = [['crate', 4], ['fence', 3]];
+  if (m > 80) opts.push(['hole', 3]);
+  if (m > 160) opts.push(['crate2', 2]);
+  if (m > 260) opts.push(['ghost', 3]);
+  if (m > 400) opts.push(['vacuum', 2]);
+  let r = Math.random() * opts.reduce((s, o) => s + o[1], 0), kind = opts[0][0];
+  for (const [k, wt] of opts) { if ((r -= wt) < 0) { kind = k; break; } }
+  const K = KINDS[kind], x = W + 40;
+  const o = { kind, x, w: kind === 'hole' ? rand(52, 70 + Math.min(m / 20, 20)) : K.w, h: K.h, col: kind === 'ghost' ? GHOST_COLS[Math.floor(Math.random() * 4)] : K.col, bob: Math.random() * 6 };
+  obs.push(o);
+  const roll = Math.random();
+  if (m > 120 && roll < .07 && zoomT <= 0) treats.push({ x: x + o.w / 2, y: GROUND - 120, ball: true });
+  else if (roll < .45) { const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) treats.push({ x: x + o.w + 70 + i * 26, y: GROUND - 18 }); }
+  else if (roll < .75 && kind !== 'ghost') { for (let i = 0; i < 5; i++) { const k = (i - 2) / 2; treats.push({ x: x + o.w / 2 + (i - 2) * 30, y: GROUND - 60 - 50 * (1 - k * k) }); } }
+  spawnIn = speed * rand(.95, 1.8) + o.w;
+}
+
+function burst(x, y, col, n, spd, size, grav) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = spd * rand(.4, 1); parts.push({ x, y, vx: Math.cos(a) * v - speed * .3, vy: Math.sin(a) * v - spd * .3, t: 0, life: rand(.4, .8), col, size: size || 4, grav: grav === undefined ? 900 : grav }); }
+}
+function addScore(n, x, y, col) { score += n; if (x !== undefined) popups.push({ x, y, text: '+' + n, t: .9, col: col || '#ffd400' }); renderHUD(); }
+
+const dogBox = () => ({ x: DX + 20, y: dog.y - 46, w: 62, h: 42 });
+const buttBox = () => ({ x: DX + 62, y: dog.y - 64, w: 80, h: 66 });
+function obsBox(o) {
+  if (o.kind === 'ghost') return { x: o.x + 3, y: GROUND - KINDS.ghost.fly - 17 + Math.sin(clock * 4 + o.bob) * 6, w: o.w - 6, h: o.h - 4 };
+  return { x: o.x + 3, y: GROUND - o.h + 3, w: o.w - 6, h: o.h - 3 };
+}
+const hitAB = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+function smash(o) {
+  o.dead = true;
+  const b = obsBox(o), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  burst(cx, cy, o.col, o.kind === 'crate2' ? 22 : 14, 380, 5);
+  if (o.kind === 'crate' || o.kind === 'crate2') burst(cx, cy, '#7a4c1f', 8, 300, 4);
+  addScore(KINDS[o.kind].pts, cx, cy - 20, '#ffffff'); sfx.smash(); shake = Math.max(shake, .18);
+}
+function hurt() {
+  lives--; renderHUD(); shake = .45; sfx.hit();
+  burst(DX + 50, dog.y - 25, '#ff5a5a', 16, 300, 4);
+  dog.act = 'damage'; dog.actT = 0; dog.butt = 0;
+  if (lives <= 0) { setState('dead'); sfx.over(); return; }
+  dog.inv = 1.6;
+}
+function jump() {
+  if (state !== 'play' || paused) return;
+  if (!dog.air) { dog.vy = -JUMP_V; dog.air = true; sfx.jump(); burst(DX + 40, GROUND, '#c9a66b', 6, 120, 3, 400); }
+  else dog.jumpBuf = .14;
+}
+function butt() {
+  if (state !== 'play' || paused || dog.butt > 0 || dog.act === 'damage') return;
+  dog.butt = .42; dog.act = 'headbutt'; dog.actT = 0; sfx.butt();
+}
+
+function step(dt) {
+  clock += dt;
+  for (const q of parts) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.grav * dt; }
+  parts = parts.filter(q => q.t < q.life);
+  popups.forEach(p => { p.t -= dt; p.y -= 40 * dt; }); popups = popups.filter(p => p.t > 0);
+  if (shake > 0) shake = Math.max(0, shake - dt);
+  if (state === 'ready') { stateT += dt; if (stateT > 1.4) setState('play'); return; }
+  if (state === 'dead') {
+    stateT += dt; speed = Math.max(0, speed - 900 * dt); scroll(dt);
+    dog.actT += dt; if (dog.air) phys(dt);
+    if (stateT > 1.6) gameOver();
+    return;
+  }
+  if (state !== 'play') return;
+  if (zoomT > 0) zoomT -= dt;
+  speed = baseSpeed() * (zoomT > 0 ? 1.35 : 1);
+  scroll(dt);
+  dist += speed * dt;
+  dog.run += dt * speed / 260;
+  if (dog.inv > 0) dog.inv -= dt;
+  if (dog.act) { dog.actT += dt; const len = dog.act === 'headbutt' ? .42 : dog.act === 'resistance' ? .5 : .5; if (dog.actT >= len) dog.act = null; }
+  if (dog.butt > 0) dog.butt -= dt;
+  phys(dt);
+  if ((spawnIn -= speed * dt) <= 0) spawn();
+  const db = dogBox(), active = dog.butt > .08, bb = buttBox();
+  for (const o of obs) {
+    if (o.dead) continue;
+    if (o.kind === 'hole') {
+      const feet = DX + 52;
+      if (!dog.air && feet > o.x + 6 && feet < o.x + o.w - 6 && !o.hit) {
+        o.hit = true;
+        if (zoomT > 0) { dog.vy = -JUMP_V * .8; dog.air = true; }
+        else if (dog.inv <= 0) { hurt(); dog.vy = -JUMP_V * .75; dog.air = true; }
+      }
+      continue;
+    }
+    const ob = obsBox(o);
+    if ((active || zoomT > 0) && hitAB(zoomT > 0 ? { x: db.x, y: db.y - 10, w: db.w + 30, h: db.h + 20 } : bb, ob)) { smash(o); continue; }
+    if (hitAB(db, ob) && dog.inv <= 0 && !o.hit) { o.hit = true; hurt(); if (state !== 'play') return; }
+  }
+  for (const t of treats) {
+    if (t.got) continue;
+    if (hitAB({ x: DX + 14, y: dog.y - 56, w: 84, h: 58 }, { x: t.x - 8, y: t.y - 8, w: 16, h: 16 })) {
+      t.got = true;
+      if (t.ball) { zoomT = 5; addScore(100, t.x, t.y - 16, '#d7f53b'); sfx.ball(); dog.act = 'resistance'; dog.actT = 0; burst(t.x, t.y, '#d7f53b', 18, 300, 4, 0); }
+      else { addScore(10); sfx.bone(); burst(t.x, t.y, '#fff4dc', 5, 160, 3, 300); }
+    }
+  }
+  const m = meters();
+  if (m > (dog.lastM || 0)) { score += m - (dog.lastM || 0); dog.lastM = m; renderHUD(); }
+}
+function phys(dt) {
+  if (dog.air) {
+    dog.vy += GRAV * dt; dog.y += dog.vy * dt;
+    if (dog.y >= GROUND) { dog.y = GROUND; dog.vy = 0; dog.air = false; if (dog.jumpBuf > 0) { dog.jumpBuf = 0; jump(); } }
+  }
+  if (dog.jumpBuf > 0) dog.jumpBuf -= dt;
+}
+function scroll(dt) {
+  const dx = speed * dt;
+  for (const o of obs) o.x -= dx + (KINDS[o.kind].fast || 0) * dt * (state === 'play' ? 1 : 0);
+  for (const t of treats) t.x -= dx;
+  obs = obs.filter(o => o.x + o.w > -60 && !o.dead); treats = treats.filter(t => t.x > -30 && !t.got);
+  bgX += dx;
+}
+
+// ---------- Render ----------
+let bgX = 0;
+function lerpCol(a, b, k) { const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16)); return 'rgb(' + pa.map((v, i) => Math.round(v + (pb[i] - v) * k)).join(',') + ')'; }
+function render() {
+  const g = ctx;
+  g.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  const night = (1 - Math.cos(dist / 40 / 600 * Math.PI)) / 2;
+  const sky = g.createLinearGradient(0, 0, 0, GROUND);
+  sky.addColorStop(0, lerpCol('3a7bd5', '0b1030', night)); sky.addColorStop(1, lerpCol('ffd9a0', '2b2459', night));
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // sun / moon
+  g.fillStyle = night < .5 ? `rgba(255,236,150,${1 - night * 2})` : `rgba(240,240,255,${night * 2 - 1})`;
+  g.beginPath(); g.arc(W * .78, 60 + night * 10, 22, 0, Math.PI * 2); g.fill();
+  if (night > .5) { g.fillStyle = `rgba(255,255,255,${(night - .5) * 1.6})`; for (let i = 0; i < 30; i++) g.fillRect((i * 97 + 13) % W, (i * 53) % 140, 2, 2); }
+  g.save(); if (shake > 0) g.translate((Math.random() - .5) * shake * 16, (Math.random() - .5) * shake * 16);
+  // far hills
+  g.fillStyle = lerpCol('5aa36a', '1d3b3a', night); g.beginPath(); g.moveTo(0, GROUND);
+  for (let x = 0; x <= W + 10; x += 10) { const wx = x + bgX * .15; g.lineTo(x, GROUND - 60 - Math.sin(wx / 90) * 18 - Math.sin(wx / 37) * 8); }
+  g.lineTo(W, GROUND); g.fill();
+  // near bushes & fence posts
+  g.fillStyle = lerpCol('3d8a4b', '15302c', night);
+  for (let i = -1; i < W / 70 + 2; i++) { const x = i * 70 - (bgX * .45) % 70; g.beginPath(); g.arc(x + 20, GROUND - 10, 22, Math.PI, 0); g.arc(x + 44, GROUND - 6, 16, Math.PI, 0); g.fill(); }
+  g.fillStyle = lerpCol('e8dcc6', '58566e', night);
+  for (let i = -1; i < W / 40 + 2; i++) { const x = i * 40 - (bgX * .7) % 40; g.fillRect(x, GROUND - 34, 7, 34); g.beginPath(); g.moveTo(x, GROUND - 34); g.lineTo(x + 3.5, GROUND - 40); g.lineTo(x + 7, GROUND - 34); g.fill(); }
+  g.fillRect(0, GROUND - 26, W, 4); g.fillRect(0, GROUND - 12, W, 4);
+  // ground
+  g.fillStyle = lerpCol('7bc043', '2f5a2a', night); g.fillRect(0, GROUND, W, 8);
+  g.fillStyle = lerpCol('a0703c', '4a3524', night); g.fillRect(0, GROUND + 8, W, H - GROUND);
+  g.fillStyle = lerpCol('8a5d30', '3a2a1c', night);
+  for (let i = -1; i < W / 34 + 2; i++) { const x = i * 34 - bgX % 34; g.fillRect(x, GROUND + 18, 12, 4); g.fillRect(x + 17, GROUND + 32, 8, 3); }
+  for (const o of obs) drawObs(g, o);
+  for (const t of treats) { const by = t.y + Math.sin(clock * 5 + t.x * .05) * 3; if (t.ball) drawBall(g, t.x, by, 9); else drawBone(g, t.x, by, 22); }
+  drawDog(g);
+  for (const q of parts) { g.globalAlpha = Math.max(0, 1 - q.t / q.life); g.fillStyle = q.col; g.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
+  g.globalAlpha = 1; g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const p of popups) { g.globalAlpha = Math.min(1, p.t * 2); g.font = '800 16px -apple-system,system-ui,sans-serif'; g.fillStyle = p.col; g.fillText(p.text, p.x, p.y); }
+  g.globalAlpha = 1;
+  g.font = '800 14px -apple-system,system-ui,sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.85)'; if (dog) g.fillText(meters() + ' m', 10, 16);
+  if (zoomT > 0) { g.textAlign = 'center'; g.font = '900 20px -apple-system,system-ui,sans-serif'; g.fillStyle = zoomT < 1.2 && Math.floor(zoomT * 8) % 2 ? '#fff' : '#d7f53b'; g.fillText('ZOOMIES!', W / 2, 24); }
+  if (state === 'ready') { g.textAlign = 'center'; g.font = '900 34px -apple-system,system-ui,sans-serif'; g.lineWidth = 6; g.strokeStyle = '#000'; const txt = stateT < 1 ? 'READY?' : 'GO!'; g.strokeText(txt, W / 2, H * .38); g.fillStyle = '#ffd400'; g.fillText(txt, W / 2, H * .38); }
+  if (state === 'ready' && stateT < .3) { g.globalAlpha = 1 - stateT / .3; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+}
+function drawDog(g) {
+  if (!dog) return;
+  let name = 'charge', f = drogoFrame('charge', dog.run), tilt = 0;
+  if (dog.act === 'damage' || state === 'dead') { name = 'damage'; f = drogoFrame('damage', dog.actT, 3); }
+  else if (dog.act) { name = dog.act; f = drogoFrame(name, dog.actT * animLen(name) / (name === 'headbutt' ? .42 : .5), DROGO.anims[name].n - 1); }
+  else if (state === 'ready') { name = 'panting'; f = drogoFrame('panting', clock); }
+  else if (dog.air) { f = 2; tilt = Math.max(-.35, Math.min(.35, dog.vy / 1600)); }
+  const w = DROGO.w * DS, h = DROGO.h * DS;
+  if (zoomT > 0) {
+    for (let i = 1; i <= 3; i++) { g.globalAlpha = .18 / i; drawDrogo(g, name, f, DX - i * 16, dog.y - h + 3, w, h); }
+    g.globalAlpha = 1;
+    const gr = g.createRadialGradient(DX + 52, dog.y - 28, 0, DX + 52, dog.y - 28, 70);
+    gr.addColorStop(0, 'rgba(215,245,59,.45)'); gr.addColorStop(1, 'rgba(215,245,59,0)'); g.fillStyle = gr; g.fillRect(DX - 30, dog.y - 100, 170, 140);
+  }
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(DX + 52, GROUND + 2, 34 * (1 - (GROUND - dog.y) / 200), 5, 0, 0, Math.PI * 2); g.fill();
+  if (dog.inv > 0 && state === 'play' && Math.floor(clock * 12) % 2) g.globalAlpha = .35;
+  g.save(); g.translate(DX + w / 2, dog.y - h / 2 + 3); g.rotate(tilt); drawDrogo(g, name, f, -w / 2, -h / 2, w, h); g.restore();
+  g.globalAlpha = 1;
+}
+function drawObs(g, o) {
+  const b = obsBox(o);
+  if (o.kind === 'hole') {
+    g.fillStyle = '#1a0f08'; g.fillRect(o.x, GROUND, o.w, H - GROUND);
+    g.fillStyle = '#5a3b1c'; g.fillRect(o.x - 3, GROUND, 4, H - GROUND); g.fillRect(o.x + o.w - 1, GROUND, 4, H - GROUND);
+    return;
+  }
+  if (o.kind === 'crate' || o.kind === 'crate2') {
+    for (let y = GROUND - o.h; y < GROUND; y += 32) {
+      g.fillStyle = '#b5793a'; g.fillRect(o.x, y, 32, 32);
+      g.strokeStyle = '#6e4519'; g.lineWidth = 3; g.strokeRect(o.x + 1.5, y + 1.5, 29, 29);
+      g.beginPath(); g.moveTo(o.x + 3, y + 3); g.lineTo(o.x + 29, y + 29); g.moveTo(o.x + 29, y + 3); g.lineTo(o.x + 3, y + 29); g.stroke();
+    }
+  } else if (o.kind === 'fence') {
+    g.fillStyle = '#f4efe6'; g.strokeStyle = '#a89c88'; g.lineWidth = 1.5;
+    for (let i = 0; i < 3; i++) { const x = o.x + i * 11; g.beginPath(); g.moveTo(x, GROUND); g.lineTo(x, GROUND - 34); g.lineTo(x + 4, GROUND - 40); g.lineTo(x + 8, GROUND - 34); g.lineTo(x + 8, GROUND); g.closePath(); g.fill(); g.stroke(); }
+    g.fillRect(o.x - 2, GROUND - 28, 34, 5); g.fillRect(o.x - 2, GROUND - 14, 34, 5);
+  } else if (o.kind === 'ghost') {
+    const x = b.x + b.w / 2, y = b.y + b.h / 2, r = 17;
+    g.fillStyle = o.col; g.beginPath(); g.moveTo(x - r, y + r * .8); g.quadraticCurveTo(x - r * 1.1, y - r * 1.3, x, y - r * 1.2); g.quadraticCurveTo(x + r * 1.1, y - r * 1.3, x + r, y + r * .8);
+    const tw = Math.sin(clock * 8 + o.bob) * 3;
+    g.quadraticCurveTo(x + r * .5, y + r * 1.2 + tw, x, y + r * .85); g.quadraticCurveTo(x - r * .5, y + r * 1.2 - tw, x - r, y + r * .8); g.fill();
+    g.fillStyle = '#1b1030'; g.beginPath(); g.ellipse(x - 7, y - 4, 3.5, 5, 0, 0, Math.PI * 2); g.ellipse(x + 3, y - 4, 3.5, 5, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(x - 2, y + 6, 4, 3, 0, 0, Math.PI * 2); g.fill();
+  } else if (o.kind === 'vacuum') {
+    const x = o.x, y = GROUND - 30;
+    g.fillStyle = '#9aa3b5'; g.beginPath(); g.roundRect ? g.roundRect(x, y, 46, 24, 8) : g.rect(x, y, 46, 24); g.fill();
+    g.fillStyle = '#5c6478'; g.fillRect(x + 2, y + 16, 42, 6);
+    g.fillStyle = Math.floor(clock * 6) % 2 ? '#ff3b3b' : '#7a1010'; g.beginPath(); g.arc(x + 10, y + 7, 3.5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#5c6478'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 38, y + 2); g.quadraticCurveTo(x + 52, y - 30, x + 40, y - 34); g.stroke();
+    g.fillStyle = '#222'; g.beginPath(); g.arc(x + 10, GROUND - 3, 5, 0, Math.PI * 2); g.arc(x + 36, GROUND - 3, 5, 0, Math.PI * 2); g.fill();
+    if (state === 'play') for (let i = 0; i < 2; i++) parts.push({ x: x - 2, y: GROUND - 8 - Math.random() * 10, vx: 60 - speed * .2, vy: rand(-30, 30), t: 0, life: .25, col: 'rgba(220,220,230,.6)', size: 3, grav: 0 });
+  }
+}
+function drawBone(g, x, y, s) {
+  g.save(); g.translate(x, y); g.rotate(-.5 + Math.sin(clock * 4 + x) * .15);
+  g.fillStyle = '#fff4dc'; g.strokeStyle = '#c9a66b'; g.lineWidth = 1.2;
+  const w = s * .5, h = s * .14, k = s * .17;
+  g.beginPath(); g.rect(-w / 2, -h / 2, w, h);
+  for (const [sx, sy] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { g.moveTo(sx * w / 2 + k, sy * h * .9); g.arc(sx * w / 2, sy * h * .9, k, 0, Math.PI * 2); }
+  g.fill(); g.restore();
+}
+function drawBall(g, x, y, r) {
+  g.fillStyle = '#d7f53b'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#fff'; g.lineWidth = r * .22;
+  g.beginPath(); g.arc(x - r * 1.05, y, r * .8, -Math.PI / 3, Math.PI / 3); g.stroke();
+  g.beginPath(); g.arc(x + r * 1.05, y, r * .8, Math.PI * 2 / 3, Math.PI * 4 / 3); g.stroke();
+}
+function drawTitle() {
+  const c = $('titleDog'), g = c.getContext('2d'), s = 3, w = DROGO.w * s;
+  g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false;
+  const x = (nowS() * 150) % (c.width + w * 2) - w;
+  g.fillStyle = '#fff4dc'; for (let i = 0; i < 6; i++) { const bx = 30 + i * 56; if (bx > x + w * .6) drawBone(g, bx, c.height - 20, 22); }
+  drawDrogo(g, 'charge', drogoFrame('charge', nowS()), x, c.height - DROGO.h * s - 6, w, DROGO.h * s);
+}
+
+// ---------- Layout ----------
+function resize() {
+  const r = $('stage').getBoundingClientRect();
+  let cw = r.width - 8, ch = r.height - 8;
+  const asp = Math.max(1.35, Math.min(2.3, cw / ch));
+  if (cw / ch > asp) cw = ch * asp; else ch = cw / asp;
+  scale = ch / H; W = cw / scale; dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  ctx.imageSmoothingEnabled = false;
+}
+new ResizeObserver(resize).observe($('stage'));
+
+// ---------- HUD / screens ----------
+const show = id => $(id).classList.add('show'), hide = id => $(id).classList.remove('show');
+const SCREENS = ['titleScreen', 'menuScreen', 'settingsScreen', 'pauseScreen', 'overScreen', 'nameScreen', 'scoresScreen'];
+const only = id => SCREENS.forEach(s => s === id ? show(s) : hide(s));
+function renderHUD() {
+  $('score').textContent = score;
+  $('best').textContent = Math.max(score, topScore());
+  $('hearts').textContent = state === 'title' || state === 'menu' ? '' : '\u2665'.repeat(Math.max(0, lives)) + '\u2661'.repeat(Math.max(0, 3 - lives));
+}
+function updateMute() { $('muteBtn').style.opacity = muted ? .35 : 1; $('muteBtn').innerHTML = muted ? '&#215;' : '&#9834;'; }
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function loadScores() {
+  try {
+    const a = JSON.parse(store.get('dashScores', '[]'));
+    return Array.isArray(a) ? a.filter(e => e && typeof e === 'object').map(e => ({ name: String(e.name || 'Drogo').slice(0, 12), score: Math.max(0, Math.floor(+e.score) || 0), m: Math.max(0, Math.floor(+e.m) || 0), t: +e.t || 0 })).sort((x, y) => y.score - x.score).slice(0, 10) : [];
+  } catch (e) { return []; }
+}
+const topScore = () => { const a = loadScores(); return a.length ? a[0].score : 0; };
+function showScores() {
+  const a = loadScores();
+  $('scoreRows').innerHTML = a.length ? a.map((e, i) => `<tr class="${lastEntry && e.t === lastEntry.t ? 'me' : ''}"><td>${i + 1}</td><td class="nm">${esc(e.name)}</td><td class="num">${e.score}</td><td class="num">${e.m}</td></tr>`).join('') : '<tr><td colspan="4">No scores yet. Go run!</td></tr>';
+  only('scoresScreen'); state = 'scores';
+}
+function gameOver() {
+  const a = loadScores();
+  const m = meters();
+  if (score > 0 && (a.length < 10 || score > a[a.length - 1].score)) {
+    $('nameText').textContent = `${score} points, ${m} m`;
+    $('nameInput').value = store.get('dashName', '');
+    only('nameScreen'); setState('name'); setTimeout(() => $('nameInput').focus(), 300);
+  } else {
+    $('overText').textContent = `${score} points, ${m} m`;
+    only('overScreen'); setState('over');
+  }
+}
+function saveName() {
+  const name = ($('nameInput').value || '').trim().slice(0, 12) || 'Drogo';
+  store.set('dashName', name);
+  lastEntry = { name, score, m: meters(), t: Date.now() };
+  const a = loadScores(); a.push(lastEntry); a.sort((x, y) => y.score - x.score);
+  store.set('dashScores', JSON.stringify(a.slice(0, 10)));
+  $('nameInput').blur(); showScores();
+}
+function startGame() { unlockAudio(); lastEntry = null; paused = false; only(null); resetRun(); setState('ready'); renderHUD(); sfx.start(); }
+function toMenu() { paused = false; only('menuScreen'); state = 'menu'; dog = null; renderHUD(); }
+function setPause(p) {
+  if (state !== 'play' && state !== 'ready') return;
+  paused = p; p ? show('pauseScreen') : hide('pauseScreen');
+}
+function renderOpts() {
+  [['optMusic', optMusic], ['optSfx', optSfx], ['optPad', optPad]].forEach(([id, v]) => { $(id).textContent = v ? 'On' : 'Off'; $(id).classList.toggle('on', v); });
+  document.body.classList.toggle('nopad', !optPad);
+}
+$('optMusic').onclick = () => { optMusic = !optMusic; store.set('dashMusic', optMusic ? '1' : '0'); renderOpts(); };
+$('optSfx').onclick = () => { unlockAudio(); optSfx = !optSfx; store.set('dashSfx', optSfx ? '1' : '0'); renderOpts(); sfx.bark(); };
+$('optPad').onclick = () => { optPad = !optPad; store.set('dashPad', optPad ? '1' : '0'); renderOpts(); };
+$('titleScreen').addEventListener('click', () => { unlockAudio(); sfx.bark(); toMenu(); });
+$('playBtn').onclick = $('againBtn').onclick = $('scoresPlay').onclick = startGame;
+$('scoresBtn').onclick = $('overScoresBtn').onclick = () => { lastEntry = null; showScores(); };
+$('scoresBack').onclick = $('overMenuBtn').onclick = $('quitBtn').onclick = toMenu;
+$('settingsBtn').onclick = () => only('settingsScreen');
+$('settingsDone').onclick = () => only('menuScreen');
+$('hubBtn').onclick = () => { location.href = '../'; };
+$('resumeBtn').onclick = () => setPause(false);
+$('pauseBtn').onclick = () => setPause(!paused);
+$('muteBtn').onclick = () => { unlockAudio(); muted = !muted; store.set('dashMuted', muted ? '1' : '0'); updateMute(); };
+$('nameSave').onclick = saveName;
+$('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); e.stopPropagation(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+
+// ---------- Input ----------
+function press(btn, fn) {
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); fn(); btn.classList.add('on'); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, () => btn.classList.remove('on')));
+}
+press($('jumpBtn'), jump); press($('buttBtn'), butt);
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault(); unlockAudio();
+  const r = canvas.getBoundingClientRect();
+  (e.clientX - r.left < r.width / 2 ? jump : butt)();
+});
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); if (state === 'title' || state === 'menu' || state === 'over') startGame(); else jump(); }
+  else if (k === 'ArrowRight' || k === 'd' || k === 'D' || k === 'x' || k === 'X') { e.preventDefault(); butt(); }
+  else if (k === 'p' || k === 'P' || k === 'Escape') setPause(!paused);
+  else if (k === 'Enter' && (state === 'title' || state === 'menu' || state === 'over')) startGame();
+});
+
+// ---------- Loop ----------
+let last = nowS(), acc = 0;
+function frame() {
+  const t = nowS(); let dt = Math.min(.1, t - last); last = t;
+  if (!paused) { acc += dt; while (acc >= 1 / 120) { step(1 / 120); acc -= 1 / 120; } }
+  if (!dog) bgX += 60 * dt;
+  render();
+  if ($('titleScreen').classList.contains('show')) drawTitle();
+  if (state === 'menu') drawPortrait('menuDog', 'panting', t);
+  if (paused) drawPortrait('pauseDog', 'resting', t, 4);
+  if (state === 'over') drawPortrait('overDog', 'resting', t, 4);
+  if (state === 'name') drawPortrait('nameDog', 'resting', t, 4);
+  requestAnimationFrame(frame);
+}
+updateMute(); renderOpts(); renderHUD(); resize();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

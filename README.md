@@ -1,6 +1,7 @@
-# Drogo Pac Attack
-Drogo Pac Attack: a Pac-Man-style maze game starring Drogo, playable on iPad
+# Drogo Games
+Browser games starring Drogo, playable on iPad, phone or computer.
 
-**Play:** https://jdoather.github.io/drogo-chase/
+Play: https://jdoather.github.io/drogo-chase/
 
-Swipe on the maze or use the arrow pad. On iPad, open in Safari and tap Share → Add to Home Screen.
+- **Drogo Pac Attack** (`pac/`): a Pac-Man-style maze game.
+- **Drogo Dash** (`run/`): an endless runner. Jump holes, headbutt obstacles.
