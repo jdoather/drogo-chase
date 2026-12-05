@@ -1,5 +1,5 @@
-# drogo-chase
-Drogo Chase: a Pac-Man-style maze game starring Drogo, playable on iPad
+# Drogo Pac Attack
+Drogo Pac Attack: a Pac-Man-style maze game starring Drogo, playable on iPad
 
 **Play:** https://jdoather.github.io/drogo-chase/
 
